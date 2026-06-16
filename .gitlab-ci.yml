@@ -1,0 +1,76 @@
+stages:
+  - lint
+  - test
+  - build
+
+variables:
+  MAVEN_OPTS: '-Dmaven.repo.local=.m2/repository'
+
+cache:
+  paths:
+    - frontend/node_modules/
+    - .m2/repository/
+
+# Frontend jobs
+frontend-lint:
+  stage: lint
+  image: node:20-alpine
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - npm run lint
+  rules:
+    - changes:
+        - frontend/**/*
+
+frontend-test:
+  stage: test
+  image: node:20-alpine
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - npm test -- --passWithNoTests
+  rules:
+    - changes:
+        - frontend/**/*
+
+frontend-build:
+  stage: build
+  image: node:20-alpine
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - npm run build
+  rules:
+    - changes:
+        - frontend/**/*
+
+# Backend jobs
+backend-test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-17
+  before_script:
+    - cd backend
+  script:
+    - mvn test -DskipTests
+  rules:
+    - changes:
+        - backend/**/*
+
+backend-build:
+  stage: build
+  image: maven:3.9-eclipse-temurin-17
+  before_script:
+    - cd backend
+  script:
+    - mvn clean package -DskipTests
+  artifacts:
+    paths:
+      - backend/target/*.jar
+    expire_in: 1 week
+  rules:
+    - changes:
+        - backend/**/*
